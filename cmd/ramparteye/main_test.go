@@ -3,15 +3,42 @@ package main
 import (
 	"bytes"
 	"context"
+	"sync"
 	"testing"
 
 	"github.com/ctx42/testing/pkg/assert"
 )
 
+// syncBuffer is a bytes.Buffer safe for concurrent use: in `scan` the
+// runner's logger and the progress lines both write to stderr from different
+// goroutines (os.Stderr is safe for that, a bare bytes.Buffer is not).
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+func (b *syncBuffer) Bytes() []byte {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return bytes.Clone(b.buf.Bytes())
+}
+
 // testEnv returns an env with captured output and the given environment
 // variables; everything else is unset.
-func testEnv(vars map[string]string) (*env, *bytes.Buffer, *bytes.Buffer) {
-	var out, errb bytes.Buffer
+func testEnv(vars map[string]string) (*env, *syncBuffer, *syncBuffer) {
+	var out, errb syncBuffer
 	e := &env{ctx: context.Background(), stdout: &out, stderr: &errb,
 		getenv: func(k string) string { return vars[k] }}
 	return e, &out, &errb
