@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -19,13 +20,19 @@ var migrations embed.FS
 // calls (the server starting while `ramparteye migrate` runs).
 const migrateLockID = 0x72616d70 // "ramp"
 
+// pingTimeout bounds the connection check in Open, so an unreachable
+// database host fails the command instead of hanging on the TCP connect.
+var pingTimeout = 15 * time.Second
+
 // Open connects to PostgreSQL and checks the connection.
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
-	if err := pool.Ping(ctx); err != nil {
+	pctx, cancel := context.WithTimeout(ctx, pingTimeout)
+	defer cancel()
+	if err := pool.Ping(pctx); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}

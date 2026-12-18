@@ -2,6 +2,20 @@
 
 Notable changes per release. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Builds use the Go 1.26.12 toolchain (standard library advisories GO-2026-7037, -7039, -7049,
+  -7051 and -7052); the container image is now built with the same Go release as CI and the
+  release binaries instead of the newer `golang` image Dependabot had moved it to.
+- The startup database check gives up after 15 seconds, so an unreachable database host fails
+  the command instead of hanging.
+- Releases run the test suite, `go vet` and `govulncheck` before publishing anything. CI runs the
+  tests with the race detector and has job timeouts.
+- `make build` produces the same static binary as the release (`CGO_ENABLED=0`, stripped);
+  `make vulncheck` and `make ci` run the CI checks locally.
+
 ## 0.2.0 - 2026-11-27
 
 ### Added

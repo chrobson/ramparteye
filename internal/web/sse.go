@@ -20,10 +20,10 @@ import (
 var sseHeartbeat = 15 * time.Second // variable so tests can shorten it
 
 const (
-	sseLifetime    = 30 * time.Minute
-	sseWriteTimout = 10 * time.Second
-	sseMaxRuns     = 8 // runs kept in the panel of one connection
-	sseEventName   = "live"
+	sseLifetime     = 30 * time.Minute
+	sseWriteTimeout = 10 * time.Second
+	sseMaxRuns      = 8 // runs kept in the panel of one connection
+	sseEventName    = "live"
 )
 
 // sseState is the live panel of one connection: the newest event per run,
@@ -103,7 +103,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	}
 
 	send := func(data []byte) bool {
-		_ = rc.SetWriteDeadline(time.Now().Add(sseWriteTimout))
+		_ = rc.SetWriteDeadline(time.Now().Add(sseWriteTimeout))
 		if _, err := w.Write(data); err != nil {
 			return false
 		}

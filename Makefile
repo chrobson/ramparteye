@@ -1,9 +1,9 @@
-.PHONY: build test test-integration test-db test-db-down vet fmt-check css css-check image e2e shellcheck
+.PHONY: build test test-integration test-db test-db-down vet fmt-check vulncheck css css-check image e2e shellcheck ci
 
 VERSION ?= dev
 
 build:
-	go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/ramparteye ./cmd/ramparteye
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o bin/ramparteye ./cmd/ramparteye
 
 vet:
 	go vet ./...
@@ -13,6 +13,10 @@ fmt-check:
 
 test: vet
 	go test -race ./...
+
+# Pinned so a new govulncheck release cannot break the build by itself.
+vulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
 # Integration tests run against a throwaway Percona PostgreSQL with pg_tde
 # (tools/test-db.sh); every test gets its own schema.
@@ -27,7 +31,7 @@ test-db-down:
 
 test-integration: test-db
 	RAMPART_TEST_DATABASE_URL='$(RAMPART_TEST_DATABASE_URL)' RAMPART_TEST_EXPECT_TDE=$(RAMPART_TEST_EXPECT_TDE) \
-		go test -tags integration -count=1 ./...
+		go test -race -tags integration -count=1 ./...
 
 # Rebuild the committed Tailwind CSS (downloads the pinned standalone CLI).
 css:
@@ -48,3 +52,6 @@ e2e:
 
 shellcheck:
 	shellcheck install.sh scripts/*.sh lab/*.sh tools/*.sh
+
+# The checks the ci workflow's test job runs.
+ci: fmt-check test css-check vulncheck shellcheck
