@@ -23,7 +23,7 @@ services:
       - pgkeys:/keys
 
   db:
-    image: percona/percona-distribution-postgresql:18.7.1-3@sha256:865d13575ed292f0afe709a81dcdefe903d8de33b51d46a8c68ab414b95533be
+    image: percona/percona-distribution-postgresql:18.7.1-4@sha256:9df9e96bac437b2964f77119aaa697fb4774de35c89d43b47f4933b83bd6fc4e
     command: ["postgres", "-c", "shared_preload_libraries=pg_tde"]
     depends_on:
       keys-init:
